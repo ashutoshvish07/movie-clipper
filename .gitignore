@@ -1,0 +1,20 @@
+__pycache__/
+*.pyc
+cache/
+cache.json
+output/
+uploads/
+test_artifacts/
+music/
+errors.log
+*.log
+*.mp4
+*.wav
+# secrets / local state
+config.json
+youtube_tokens.json
+youtube_state.json
+youtube_settings.json
+youtube_uploads.json
+youtube_uploads.json.bak
+.env

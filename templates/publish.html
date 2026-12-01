@@ -1,0 +1,340 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>YouTube Publishing · {{ cfg.page_name or 'Movie' }}</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Inter:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}" />
+  <link rel="stylesheet" href="{{ url_for('static', filename='studio.css') }}" />
+</head>
+<body class="page-publish">
+  <div class="bg-layer"><div class="spotlight"></div><div class="grain"></div></div>
+
+  <header class="topbar topbar-slim">
+    <div class="brand">
+      <span class="logo-mark">
+        <svg viewBox="0 0 32 32" fill="none"><rect x="2" y="6" width="28" height="20" rx="3" stroke="currentColor" stroke-width="2"/><circle cx="9" cy="16" r="3" stroke="currentColor" stroke-width="2"/><circle cx="23" cy="16" r="3" stroke="currentColor" stroke-width="2"/></svg>
+      </span>
+      <div class="brand-text">
+        <span class="brand-name">{{ cfg.page_name or 'REELRAAZ' }}</span>
+        <span class="brand-sub">Gaming Shorts Studio</span>
+      </div>
+    </div>
+    <nav class="st-nav">
+      <a href="/" class="st-tab">Create</a>
+      <a href="/results" class="st-tab">Review clips</a>
+      <a href="/publish" class="st-tab active" aria-current="page">Publish</a>
+    </nav>
+  </header>
+
+  <div id="pb-flash" class="pb-flash pb-toast" hidden></div>
+  <div id="pb-toasts" class="pb-toasts" aria-live="polite" aria-atomic="false"></div>
+  <main class="pb-main pb-dash">
+   <aside class="pb-side" aria-label="Channel and totals">
+
+    <!-- Connection -->
+    <section class="pb-card" id="pb-conn" aria-live="polite">
+      <div class="pb-conn-left" id="pb-conn-body">Loading…</div>
+      <div class="pb-conn-actions" id="pb-conn-actions"></div>
+    </section>
+
+    <!-- Stats -->
+    <section class="pb-stats" id="pb-stats" aria-label="Upload totals"></section>
+
+    <!-- Settings -->
+    <button type="button" class="pb-card pb-set-btn" id="pb-settings-open" aria-haspopup="dialog">
+      <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg>
+      <span>Publishing settings</span>
+    </button>
+    <dialog id="pb-settings-dlg" class="pb-dialog pb-sdlg" aria-labelledby="pb-settings-h">
+      <form id="pb-form" class="pb-sform" autocomplete="off">
+        <header class="pb-sh">
+          <div>
+            <h3 id="pb-settings-h">Publishing settings</h3>
+            <p class="pb-muted">How clips are uploaded, scheduled and described on YouTube.</p>
+          </div>
+          <button type="button" class="pb-x" id="pb-set-x" aria-label="Close settings">
+            <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>
+          </button>
+        </header>
+
+        <div class="pb-sbody">
+          <div class="pb-scol">
+            <section class="pb-sec pb-credit">
+              <h4>Credit the original creator</h4>
+              <label class="pb-check"><input type="checkbox" name="credit_enabled"> Add “Original video by …” and a link to every description</label>
+              <p class="pb-muted" id="pb-credit-auto">Detected from your latest YouTube link: none yet.</p>
+              <div class="pb-two">
+                <label>Creator name <small>blank = auto</small><input type="text" name="credit_name" maxlength="100" placeholder="Original channel name"></label>
+                <label>Creator @handle <small>blank = auto</small><input type="text" name="credit_handle" maxlength="61" placeholder="@OriginalChannel"></label>
+              </div>
+              <label>Link to original video / channel <small>blank = auto</small><input type="text" name="credit_url" maxlength="300" placeholder="https://www.youtube.com/watch?v=…"></label>
+              <p class="pb-muted pb-tip2">Add <code>{credit}</code> to the description template to choose where it appears. Saving re-applies it to clips that are still waiting.</p>
+            </section>
+
+            <section class="pb-sec">
+              <h4>Title &amp; description</h4>
+              <label>Title format <small>{title} {movie} {part} {brand}</small><input type="text" name="title_format" maxlength="200"></label>
+              <label>Extra hashtags you always want<input type="text" name="hashtags" maxlength="300" placeholder="#YourChannel #Gaming"></label>
+              <label class="pb-check"><input type="checkbox" name="smart_tags"> Add popular game / genre hashtags automatically</label>
+              <label>Description template <small>{caption} {hashtags} {next} {movie} {part} {brand} {credit}</small><textarea name="description_template" rows="5" maxlength="2000"></textarea></label>
+            </section>
+          </div>
+
+          <div class="pb-scol">
+            <section class="pb-sec">
+              <h4>Uploading</h4>
+              <label class="pb-check"><input type="checkbox" name="auto_upload"> Upload new clips automatically after each run</label>
+              <div class="pb-two">
+                <label>When auto-uploading
+                  <select name="approval"><option value="manual">Queue clips manually</option><option value="auto">Queue Shorts after review</option></select>
+                </label>
+                <label>Default privacy
+                  <select name="privacy"><option value="private">Private</option><option value="unlisted">Unlisted</option><option value="public">Public</option></select>
+                </label>
+              </div>
+              <label class="pb-check"><input type="checkbox" name="allow_public"> <span>I authorise automatic <b>public</b> publishing</span></label>
+            </section>
+
+            <section class="pb-sec">
+              <h4>Scheduling</h4>
+              <label class="pb-check"><input type="checkbox" name="schedule_enabled"> Schedule videos (publish later)</label>
+              <div class="pb-two">
+                <label>First publish time<input type="datetime-local" name="schedule_first"></label>
+                <label>Gap between videos (min)<input type="number" name="schedule_every_min" min="5" max="10080"></label>
+              </div>
+            </section>
+
+            <section class="pb-sec">
+              <h4>Limits &amp; retries</h4>
+              <div class="pb-two">
+                <label title="Each upload costs 1,600 of the 10,000 daily API units, so a new project fits about 6. Quota resets at midnight Pacific time.">Max uploads per day (6 fits default quota)<input type="number" name="max_per_day" min="1" max="100"></label>
+                <label>Min gap between uploads (min)<input type="number" name="min_interval_min" min="0" max="1440"></label>
+                <label>Retries on failure<input type="number" name="retries" min="0" max="10"></label>
+                <label>First retry after (min)<input type="number" name="retry_delay_min" min="1" max="1440"></label>
+              </div>
+            </section>
+          </div>
+        </div>
+
+        <footer class="pb-sfoot">
+          <span id="pb-set-msg" class="pb-muted"></span>
+          <button type="button" class="pb-btn" id="pb-set-cancel">Cancel</button>
+          <button type="submit" class="pb-btn primary">Save settings</button>
+        </footer>
+      </form>
+    </dialog>
+   </aside>
+
+    <!-- History -->
+    <section class="pb-card pb-hist">
+      <div class="pb-table-head">
+        <h2>Upload history</h2>
+        <div class="pb-bulk">
+          <button type="button" class="pb-btn primary" id="pb-bulk-open">Schedule eligible clips</button>
+          <span class="pb-selbar" id="pb-selbar" hidden>
+            <b id="pb-sel-n">0 selected</b>
+            <button type="button" class="pb-btn primary" id="pb-sel-publish">Publish selected</button>
+            <button type="button" class="pb-btn" id="pb-sel-schedule">Schedule selected</button>
+            <button type="button" class="pb-btn danger" id="pb-sel-delete">Delete selected</button>
+            <button type="button" class="pb-btn" id="pb-sel-clear">Clear</button>
+          </span>
+          <button type="button" class="pb-btn" id="pb-insights-open" title="See views, engagement and retention by layout and duration">Insights</button>
+          <button type="button" class="pb-btn" id="pb-free" title="Delete video files of Shorts that are already on YouTube (and old downloads) to free disk space">Free disk space</button>
+          <button type="button" class="pb-btn" id="pb-fix-pub" title="Give videos already on YouTube better titles and the Gaming category">Fix published videos</button>
+          <button type="button" class="pb-btn" id="pb-refresh-text" title="Rewrite waiting clips' captions in Hinglish and refresh hashtags">Update captions &amp; hashtags</button>
+        </div>
+        <div class="pb-filters">
+          <label>Status
+            <select id="f-status">
+              <option value="">All</option><option value="pending">Pending</option><option value="uploading">Uploading</option>
+              <option value="uploaded">Uploaded</option><option value="scheduled">Scheduled</option><option value="failed">Failed</option>
+            </select>
+          </label>
+          <label>Generated on <input type="date" id="f-date"></label>
+          <button type="button" class="pb-btn" id="f-clear">Clear</button>
+        </div>
+      </div>
+      <div class="pb-table-wrap" id="pb-wrap">
+        <table class="pb-table">
+          <colgroup><col style="width:36px"><col style="width:46px"><col><col style="width:196px"><col style="width:112px"><col style="width:196px"><col style="width:64px"><col style="width:176px"></colgroup>
+          <thead><tr><th><input type="checkbox" id="pb-sel-all" class="pb-cb" aria-label="Select all on this page"></th><th>Video</th><th>Title</th><th>Generated</th><th>Status</th><th>Schedule Date/Time</th><th>YouTube</th><th>Actions</th></tr></thead>
+          <tbody id="pb-rows"><tr><td colspan="8" class="pb-empty">Loading…</td></tr></tbody>
+        </table>
+      </div>
+      <div class="pb-pager">
+        <span id="pg-info" class="pb-muted"></span>
+        <nav id="pg-nav" class="pb-pgnav" aria-label="Pagination"></nav>
+        <label class="pb-pgsize">Rows
+          <select id="pg-size"><option value="auto">Auto</option><option value="10">10</option><option value="12">12</option><option value="25">25</option><option value="50">50</option><option value="100">100</option></select>
+        </label>
+      </div>
+    </section>
+  </main>
+
+  <dialog id="pb-preview" class="pb-dialog pb-pv" aria-label="Clip preview">
+    <button type="button" class="pb-x pb-pv-x" id="pb-pv-x" aria-label="Close preview">
+      <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>
+    </button>
+    <video id="pb-video" controls playsinline></video>
+  </dialog>
+  <dialog id="pb-publish-dlg" class="pb-dialog">
+    <form method="dialog" id="pb-publish-form">
+      <h3 id="pb-pd-title">Publish this clip</h3>
+      <div class="pb-seg" role="group" aria-label="When to publish">
+        <button type="button" class="active" data-mode="now">Publish now</button>
+        <button type="button" data-mode="later">Schedule</button>
+      </div>
+      <div id="pb-now-box">
+        <label>Privacy
+          <select id="pb-publish-privacy">
+            <option value="private">Private</option>
+            <option value="unlisted">Unlisted</option>
+            <option value="public">Public (visible to everyone)</option>
+          </select>
+        </label>
+      </div>
+      <div id="pb-later-box" hidden>
+        <p class="pb-muted">Recommended times (your local time):</p>
+        <div class="pb-slots" id="pb-slots"></div>
+        <label>Or pick your own
+          <input type="datetime-local" id="pb-when">
+        </label>
+        <p class="pb-muted" id="pb-when-note">The video uploads in advance and goes <b>public automatically</b> at that time.</p>
+      </div>
+      <div class="pb-form-foot">
+        <button value="cancel" class="pb-btn">Cancel</button>
+        <button value="ok" class="pb-btn primary" id="pb-pd-ok">Publish</button>
+      </div>
+    </form>
+  </dialog>
+
+  <dialog id="pb-del-dlg" class="pb-dialog">
+    <form method="dialog">
+      <h3>Delete this clip?</h3>
+      <p id="pb-del-title" class="pb-del-title"></p>
+      <p class="pb-muted" id="pb-del-body"></p>
+      <div class="pb-form-foot">
+        <button value="cancel" class="pb-btn" autofocus>Cancel</button>
+        <button value="ok" class="pb-btn danger-solid">Delete permanently</button>
+      </div>
+    </form>
+  </dialog>
+
+  <dialog id="pb-insights-dlg" class="pb-dialog pb-sdlg pb-idlg" aria-labelledby="pb-ins-h">
+    <div class="pb-sform">
+      <header class="pb-sh">
+        <div><h3 id="pb-ins-h">What's working</h3><p class="pb-muted" id="pb-ins-sub">Views per day of your published Shorts, grouped by how they were made.</p></div>
+        <button type="button" class="pb-x" id="pb-ins-x" aria-label="Close insights"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
+      </header>
+      <div class="pb-sbody pb-ibody" id="pb-ins-body"></div>
+      <footer class="pb-sfoot">
+        <span class="pb-muted" id="pb-ins-msg">Counts come from YouTube (views, likes). They update when you press Refresh.</span>
+        <button type="button" class="pb-btn primary" id="pb-ins-refresh">Refresh from YouTube</button>
+      </footer>
+    </div>
+  </dialog>
+
+  <dialog id="pb-bulk-dlg" class="pb-dialog">
+    <form method="dialog" id="pb-bulk-form">
+      <h3>Schedule all waiting clips</h3>
+      <p class="pb-muted">Spreads the clips over the coming days, in part order. Each goes public automatically at its time.</p>
+      <div class="pb-muted">Post times each day (local time) · <b id="pb-bulk-per"></b></div>
+      <div class="pb-slots" id="pb-bulk-times"></div>
+      <div class="pb-bulk-add">
+        <input type="time" id="pb-bulk-custom" aria-label="Custom time">
+        <button type="button" class="pb-btn" id="pb-bulk-add">Add time</button>
+        <button type="button" class="pb-btn" id="pb-bulk-reset">Reset to 6/day</button>
+      </div>
+      <label>Start
+        <select id="pb-bulk-start"><option value="after" id="pb-opt-after" hidden>After my last scheduled clip</option><option value="0">Today (if the time hasn't passed)</option><option value="1">Tomorrow</option></select>
+      </label>
+      <p class="pb-muted" id="pb-bulk-summary"></p>
+      <div class="pb-form-foot">
+        <button value="cancel" class="pb-btn">Cancel</button>
+        <button value="ok" class="pb-btn primary" id="pb-bulk-ok">Schedule</button>
+      </div>
+    </form>
+  </dialog>
+
+  <dialog id="pb-review-dlg" class="pb-dialog pb-sdlg pb-mdlg" aria-labelledby="pb-review-h">
+    <form id="pb-review-form" class="pb-sform" autocomplete="off">
+      <header class="pb-dlg-head">
+        <h3 id="pb-review-h">Review Short and footage permission</h3>
+      </header>
+      <div class="pb-sec">
+        <video id="pb-review-video" controls playsinline preload="metadata" style="max-height:38vh;max-width:100%"></video>
+        <h4 id="pb-review-title"></h4>
+        <p id="pb-review-description" style="white-space:pre-line"></p>
+        <p class="pb-muted" id="pb-review-score"></p>
+        <label>Permission to publish
+          <select id="pb-review-basis" required>
+            <option value="">Choose the basis for permission</option>
+            <option value="owned">I own the footage and have cleared its included content</option>
+            <option value="permission">I have written permission to publish this footage</option>
+            <option value="license">A license allows me to publish this footage</option>
+          </select>
+        </label>
+        <label>Permission or license reference
+          <input type="text" id="pb-review-reference" maxlength="400" placeholder="Document, link, or record">
+        </label>
+        <label class="pb-check"><input type="checkbox" id="pb-review-checked" required> I reviewed the video, captions, title, description and source attribution.</label>
+      </div>
+      <footer class="pb-dlg-foot">
+        <span id="pb-review-message" class="pb-muted" role="status"></span>
+        <button type="button" class="pb-btn" id="pb-review-cancel">Cancel</button>
+        <button type="submit" class="pb-btn primary" id="pb-review-save">Approve Short</button>
+      </footer>
+    </form>
+  </dialog>
+
+  <dialog id="pb-meta-dlg" class="pb-dialog pb-sdlg pb-mdlg" aria-labelledby="pb-meta-h">
+    <form id="pb-meta-form" class="pb-sform" autocomplete="off">
+      <header class="pb-sh">
+        <div>
+          <h3 id="pb-meta-h">Edit Shorts metadata</h3>
+          <div class="pb-meta-pills">
+            <span class="pb-mpill" id="pb-meta-game">Gaming</span>
+            <span class="pb-mpill hook" id="pb-meta-hook" hidden></span>
+          </div>
+        </div>
+        <button type="button" class="pb-x" id="pb-meta-x" aria-label="Close metadata editor">
+          <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg>
+        </button>
+      </header>
+      <div class="pb-sbody pb-mbody">
+        <section class="pb-sec">
+          <div class="pb-mhead">
+            <h4>Title options (pick one or write your own)</h4>
+            <button type="button" class="pb-btn" id="pb-meta-regen">Regenerate with AI</button>
+          </div>
+          <div class="pb-cand-list" id="pb-meta-cands"></div>
+          <p class="pb-muted pb-mreason" id="pb-meta-reason" hidden></p>
+        </section>
+        <section class="pb-sec">
+          <label>Selected title <small id="pb-meta-tlen">0 / 100 chars (40–70 recommended)</small>
+            <input type="text" id="pb-meta-title" maxlength="100" required>
+          </label>
+          <label>Description <small>Hook + gameplay context + viewer question</small>
+            <textarea id="pb-meta-desc" rows="5" maxlength="4900"></textarea>
+            <div class="pb-chips" id="pb-meta-descopts" style="margin-top:6px"></div>
+          </label>
+          <label>Hashtags <small>3–5 relevant tags (game + Shorts + moment)</small>
+            <input type="text" id="pb-meta-tags" maxlength="200" placeholder="#Game #GamingShorts #Moment">
+          </label>
+        </section>
+      </div>
+      <footer class="pb-sfoot">
+        <span id="pb-meta-msg" class="pb-muted"></span>
+        <button type="button" class="pb-btn" id="pb-meta-cancel">Cancel</button>
+        <button type="submit" class="pb-btn primary" id="pb-meta-save">Save metadata</button>
+      </footer>
+    </form>
+  </dialog>
+
+  <script src="{{ url_for('static', filename='publish.js') }}"></script>
+</body>
+</html>

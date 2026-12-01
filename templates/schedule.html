@@ -1,0 +1,301 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Schedule Manager · {{ cfg.page_name or 'CineFlow' }}</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Inter:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}" />
+</head>
+<body class="page-schedule">
+  <div class="bg-layer">
+    <div class="spotlight"></div>
+    <div class="grain"></div>
+  </div>
+
+  <header class="topbar">
+    <div class="brand">
+      <span class="logo-mark">
+        <svg viewBox="0 0 32 32" fill="none"><rect x="2" y="6" width="28" height="20" rx="3" stroke="currentColor" stroke-width="2"/><circle cx="9" cy="16" r="3" stroke="currentColor" stroke-width="2"/><circle cx="23" cy="16" r="3" stroke="currentColor" stroke-width="2"/></svg>
+      </span>
+      <div class="brand-text">
+        <span class="brand-name">{{ cfg.page_name or 'CINEFLOW' }}</span>
+        <span class="brand-sub">schedule manager</span>
+      </div>
+    </div>
+    <div class="topbar-actions">
+      <a href="/results" class="ghost-btn">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/><rect x="14" y="14" width="7" height="7"/></svg>
+        <span>Last Results</span>
+      </a>
+      <a href="/" class="ghost-btn">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 12l9-9 9 9M5 10v10h14V10"/></svg>
+        <span>Home</span>
+      </a>
+    </div>
+  </header>
+
+  <main class="container results-container">
+    <!-- HERO -->
+    <section class="results-hero">
+      <span class="kicker">CONTENT CALENDAR</span>
+      <h1 class="hero-title">Schedule Manager</h1>
+      <div class="hero-stats">
+        <div class="stat">
+          <span class="stat-num">{{ total_clips }}</span>
+          <span class="stat-lbl">Ready Clips</span>
+        </div>
+        <div class="stat-sep"></div>
+        <div class="stat">
+          <span class="stat-num" id="hero-scheduled">0</span>
+          <span class="stat-lbl">Scheduled</span>
+        </div>
+        <div class="stat-sep"></div>
+        <div class="stat">
+          <span class="stat-num" id="hero-posted">0</span>
+          <span class="stat-lbl">Posted</span>
+        </div>
+      </div>
+      {% if not fb_ready %}
+      <div class="warn-banner" style="margin-top:20px;">
+        ⚠ Facebook credentials missing — clips can be saved locally but won't post.
+        Add <code>FB_PAGE_ID</code> and <code>FB_ACCESS_TOKEN</code> to <code>config.json</code>.
+      </div>
+      {% endif %}
+    </section>
+
+    {% if total_clips == 0 %}
+    <div class="empty-state" style="padding:80px 20px;">
+      <div class="empty-ico">🎬</div>
+      <h3>No clips yet</h3>
+      <p>Process a movie first to populate the schedule.</p>
+      <a href="/" class="cta-btn" style="margin-top:18px;display:inline-flex;"><span class="cta-label">Process a Movie</span></a>
+    </div>
+    {% else %}
+
+    <!-- BULK SCHEDULER -->
+    <section class="bulk-card glass">
+      <div class="bulk-head">
+        <div>
+          <span class="kicker" style="margin-bottom:6px;">BULK SCHEDULER</span>
+          <h2 class="bulk-title">Schedule every clip in one shot</h2>
+        </div>
+        <button id="bulk-toggle" class="ghost-btn">
+          <span>Configure</span>
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 9l6 6 6-6"/></svg>
+        </button>
+      </div>
+      <div class="bulk-body hidden" id="bulk-body">
+        <div class="bulk-grid">
+          <label class="bulk-field">
+            <span class="set-label">Start Date</span>
+            <input type="date" id="bulk-date" />
+          </label>
+          <label class="bulk-field">
+            <span class="set-label">Post Time</span>
+            <input type="time" id="bulk-time" value="10:00" />
+          </label>
+          <label class="bulk-field">
+            <span class="set-label">Interval</span>
+            <select id="bulk-interval">
+              <option value="1" selected>Every 1 day</option>
+              <option value="2">Every 2 days</option>
+              <option value="3">Every 3 days</option>
+              <option value="5">Every 5 days</option>
+              <option value="7">Every 7 days</option>
+              <option value="0">Same day (all at once)</option>
+            </select>
+          </label>
+          <label class="bulk-field">
+            <span class="set-label">Platform</span>
+            <select id="bulk-platform">
+              <option value="facebook" selected>Facebook</option>
+            </select>
+          </label>
+        </div>
+
+        <div class="bulk-actions">
+          <button id="bulk-apply" class="ghost-btn">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M5 13l4 4L19 7"/></svg>
+            <span>Apply to all cards</span>
+          </button>
+          <button id="bulk-preview" class="ghost-btn">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>
+            <span>Preview Plan</span>
+          </button>
+          <button id="bulk-confirm" class="cta-btn cta-btn-sm" {% if not fb_ready %}disabled title="FB credentials missing"{% endif %}>
+            <span class="cta-label">Schedule All to Facebook</span>
+          </button>
+        </div>
+
+        <div id="bulk-preview-table" class="bulk-preview hidden"></div>
+      </div>
+    </section>
+
+    <!-- TOOLBAR -->
+    <section class="toolbar" style="margin-top:32px;">
+      <div class="search-wrap">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="7"/><path d="M21 21l-4.3-4.3"/></svg>
+        <input id="search-input" type="text" placeholder="Search by title, movie or caption…" />
+      </div>
+      <div class="toolbar-right">
+        <span id="result-count" class="result-count">{{ total_clips }} clips</span>
+      </div>
+    </section>
+
+    <!-- CLIP GRID -->
+    <section class="clip-grid schedule-grid" id="schedule-grid">
+      {% for clip in clips %}
+      <article class="clip-card sched-card"
+               data-clip-id="{{ clip.clip_id }}"
+               data-title="{{ clip.title | lower }}"
+               data-caption="{{ clip.caption | lower }}"
+               data-movie="{{ clip.movie_display | lower }}"
+               data-video="{{ clip.video_url }}"
+               data-thumb="{{ clip.thumbnail_url or '' }}"
+               data-hindi="{{ clip.hook }}"
+               data-duration="{{ clip.duration }}">
+        <div class="thumb-wrap">
+          {% if clip.thumbnail_url %}
+            <img class="thumb" src="{{ clip.thumbnail_url }}" alt="" loading="lazy" onerror="this.style.opacity=.15">
+          {% else %}
+            <div class="thumb" style="background:#000;display:grid;place-items:center;color:#555;font-size:11px;letter-spacing:2px;">NO THUMB</div>
+          {% endif %}
+          <span class="chapter-badge">EP {{ '%02d' % (clip.index or 0) }}</span>
+          <span class="duration-badge">{{ '%.0f' % (clip.duration or 0) }}s</span>
+          <span class="fb-status-pill fb-pill-{{ (clip.schedule.status if clip.schedule else 'pending') }}" data-pill-for="{{ clip.clip_id }}">
+            {{ (clip.schedule.status if clip.schedule else 'pending') | upper }}
+          </span>
+          <button class="play-overlay" data-preview="{{ clip.clip_id }}">
+            <span class="play-circle"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M8 5v14l11-7z"/></svg></span>
+          </button>
+        </div>
+        <div class="card-body">
+          <div class="card-meta-top">
+            <span class="time-pill">{{ clip.movie_display }}</span>
+          </div>
+          <h3 class="clip-title">{{ clip.title }}</h3>
+          <p class="clip-caption">{{ clip.caption }}</p>
+
+          <div class="sched-inputs">
+            <label class="sched-field">
+              <span class="set-label">Date</span>
+              <input type="date" class="sched-date" />
+            </label>
+            <label class="sched-field">
+              <span class="set-label">Time</span>
+              <input type="time" class="sched-time" value="10:00" />
+            </label>
+            <label class="toggle sched-platform-toggle">
+              <input type="checkbox" class="sched-platform" checked {% if not fb_ready %}disabled{% endif %} />
+              <span class="t-slider"></span>
+              <span class="t-text" style="gap:0;">
+                <strong style="font-size:12px;">Facebook</strong>
+              </span>
+            </label>
+          </div>
+
+          <div class="sched-feedback" data-feedback-for="{{ clip.clip_id }}"></div>
+
+          <div class="card-actions">
+            <button class="action-btn preview-btn" data-preview="{{ clip.clip_id }}" title="Preview">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>
+              <span>Preview</span>
+            </button>
+            <a class="action-btn dl-btn" href="/download/{{ clip.video_url.replace('/output/', '') }}" download title="Download final clip">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 3v14M6 13l6 6 6-6M5 21h14"/></svg>
+              <span>Download</span>
+            </a>
+            <button class="action-btn schedule-btn download-btn" data-schedule-clip="{{ clip.clip_id }}" title="Schedule to Facebook">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="4" width="18" height="18" rx="2"/><path d="M16 2v4M8 2v4M3 10h18"/></svg>
+              <span>Schedule</span>
+            </button>
+          </div>
+        </div>
+      </article>
+      {% endfor %}
+    </section>
+
+    <!-- CALENDAR -->
+    <section class="calendar-card glass" style="margin-top:48px;">
+      <div class="calendar-head">
+        <div>
+          <span class="kicker">CONTENT CALENDAR</span>
+          <h2 id="cal-month-label" class="bulk-title">—</h2>
+        </div>
+        <div class="cal-nav">
+          <button class="cal-nav-btn" id="cal-prev">‹</button>
+          <button class="cal-nav-btn ghost-btn" id="cal-today">Today</button>
+          <button class="cal-nav-btn" id="cal-next">›</button>
+        </div>
+      </div>
+      <div class="calendar-grid">
+        <div class="cal-dayname">Mon</div><div class="cal-dayname">Tue</div><div class="cal-dayname">Wed</div>
+        <div class="cal-dayname">Thu</div><div class="cal-dayname">Fri</div><div class="cal-dayname">Sat</div>
+        <div class="cal-dayname">Sun</div>
+        <div id="cal-cells" class="cal-cells-wrap"></div>
+      </div>
+      <div class="cal-legend">
+        <span><i class="lg-dot lg-scheduled"></i> Scheduled</span>
+        <span><i class="lg-dot lg-posted"></i> Posted</span>
+        <span><i class="lg-dot lg-failed"></i> Failed</span>
+        <span><i class="lg-dot lg-pending"></i> Pending</span>
+      </div>
+    </section>
+    {% endif %}
+  </main>
+
+  <!-- VIDEO PREVIEW MODAL -->
+  <div id="preview-modal" class="modal preview-modal hidden" role="dialog" aria-modal="true">
+    <div class="modal-backdrop" data-close></div>
+    <div class="modal-body preview-body">
+      <div class="modal-head">
+        <div>
+          <span class="modal-kicker" id="pv-movie">—</span>
+          <span class="modal-title" id="pv-title">Clip preview</span>
+        </div>
+        <button class="modal-close" data-close>
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 6L6 18M6 6l12 12"/></svg>
+        </button>
+      </div>
+      <video id="pv-video" controls preload="metadata" playsinline></video>
+      <div class="preview-meta">
+        <p id="pv-caption" class="clip-caption" style="margin:0 0 12px;"></p>
+        <div class="preview-sched-info">
+          <div class="pv-sched-row">
+            <span class="set-label">Scheduled</span>
+            <span id="pv-sched-time">—</span>
+          </div>
+          <div class="pv-sched-row">
+            <span class="set-label">Duration</span>
+            <span id="pv-duration">—</span>
+          </div>
+        </div>
+        <div class="preview-actions">
+          <input type="date" id="pv-date" />
+          <input type="time" id="pv-time" value="10:00" />
+          <a id="pv-download" class="ghost-btn" href="#" download>
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 3v14M6 13l6 6 6-6M5 21h14"/></svg>
+            <span>Download</span>
+          </a>
+          <button id="pv-schedule" class="cta-btn cta-btn-sm">
+            <span class="cta-label">Schedule This Clip</span>
+          </button>
+        </div>
+        <div id="pv-feedback" class="pv-feedback"></div>
+      </div>
+    </div>
+  </div>
+
+  <footer class="footer footer-slim">
+    <span>Schedule data saved locally to <code>schedule.json</code></span>
+    <span class="footer-dot">·</span>
+    <span>Facebook scheduled posts must be 10+ min in future</span>
+  </footer>
+
+  <script src="{{ url_for('static', filename='premium.js') }}"></script>
+  <script src="{{ url_for('static', filename='schedule.js') }}"></script>
+</body>
+</html>

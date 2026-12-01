@@ -1,0 +1,143 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Review clips · {{ data.movie_name }}</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Inter:wght@300;400;500;600;700;800&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}" />
+  <link rel="stylesheet" href="{{ url_for('static', filename='studio.css') }}" />
+  <link rel="stylesheet" href="{{ url_for('static', filename='review.css') }}" />
+</head>
+<body class="page-studio page-review">
+  <div class="bg-layer"><div class="spotlight"></div><div class="grain"></div></div>
+
+  <header class="topbar topbar-slim st-top">
+    <div class="brand">
+      <span class="logo-mark">
+        <svg viewBox="0 0 32 32" fill="none"><rect x="2" y="6" width="28" height="20" rx="3" stroke="currentColor" stroke-width="2"/><circle cx="9" cy="16" r="3" stroke="currentColor" stroke-width="2"/><circle cx="23" cy="16" r="3" stroke="currentColor" stroke-width="2"/></svg>
+      </span>
+      <div class="brand-text">
+        <span class="brand-name">{{ cfg.page_name or data.page_name or 'REELRAAZ' }}</span>
+        <span class="brand-sub">Gaming Shorts Studio</span>
+      </div>
+    </div>
+    <nav class="st-nav">
+      <a href="/" class="st-tab">Create</a>
+      <a href="/results" class="st-tab active" aria-current="page">Review clips</a>
+      <a href="/publish" class="st-tab">Publish</a>
+    </nav>
+  </header>
+
+  <main class="rv-main">
+    {% for w in (data.warnings or []) %}<div class="warn-banner rv-banner">⚠ {{ w }}</div>{% endfor %}
+
+    <section class="rv-bar">
+      <div class="rv-title">
+        <label class="rv-run">
+          <span class="sr-only">Run</span>
+          <select id="rv-run" aria-label="Choose a run">
+            {% for r in runs %}<option value="{{ r.dir }}" {% if r.dir == data.safe_name %}selected{% endif %}>{{ r.dir.replace('_', ' ')[:70] }} · {{ r.count }} clips</option>{% endfor %}
+          </select>
+        </label>
+        <span class="rv-count" id="rv-count">{{ data.total_clips }} clips</span>
+      </div>
+      <div class="rv-tools">
+        <div class="rv-search">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="7"/><path d="M21 21l-4.3-4.3"/></svg>
+          <input id="search-input" type="search" placeholder="Search titles &amp; captions" aria-label="Search clips" />
+        </div>
+        <label class="rv-sort"><span class="sr-only">Sort</span><select id="rv-sort" aria-label="Sort clips"><option value="part">Part order</option><option value="vir">Best first (clip quality)</option></select></label>
+        <label class="st-check rv-all"><input type="checkbox" id="rv-all"> Select all</label>
+        <span class="rv-selcount" id="rv-selcount">0 selected</span>
+        <button type="button" class="st-btn st-btn-ghost" id="rv-regen-sel" disabled title="Re-make the selected clips with another layout">Re-make selected…</button>
+        <button type="button" class="st-btn" id="rv-publish-sel" disabled>Publish selected</button>
+      </div>
+    </section>
+
+    <section class="rv-grid" id="clip-grid">
+      {% for clip in data.clips %}
+      <article class="rv-card clip-card" data-id="{{ clip.id }}" data-index="{{ clip.index }}"
+               data-title="{{ (clip.chapter_title ~ ' ' ~ clip.fb_caption) | lower }}"
+               data-template="{{ clip.fb_post_template }}" data-style="{{ clip.style or '' }}"
+               data-vscore="{{ clip.virality.score if (clip.virality and clip.virality.score is not none) else -1 }}" data-can-regen="{{ 1 if clip.can_regenerate else 0 }}" data-facecam="{{ 1 if clip.facecam else 0 }}">
+        <div class="rv-video">
+          <video src="{{ clip.final_url }}?v={{ clip.v }}" poster="{{ clip.thumbnail_url }}?v={{ clip.v }}" preload="none" controls playsinline></video>
+          <label class="rv-sel"><input type="checkbox" class="rv-cb" aria-label="Select part {{ clip.index }}"></label>
+          <span class="rv-style" data-role="style">{{ clip.style_label or ('Classic ' ~ data.aspect) }}</span>
+          {% if clip.virality %}{% if clip.virality.events %}<span class="rv-ev" title="Game banners read from the video">🎯 {{ clip.virality.events | join(' · ') }}</span>{% endif %}{% if clip.virality and clip.virality.aud and clip.virality.aud >= 0.35 %}<span class="rv-aud" title="Viewers pointed at this moment in the comments">👥 Viewers' pick</span>{% endif %}{% if clip.virality and clip.virality.score is not none %}<span class="rv-vir {{ 'hi' if clip.virality.score >= 70 else ('mid' if clip.virality.score >= 50 else 'lo') }}" title="{{ clip.virality.reason }}">🔥 {{ clip.virality.score }}</span>{% endif %}{% endif %}
+          <div class="rv-busy hidden" data-role="busy"><span class="st-spin"></span><span>Re-making…</span></div>
+        </div>
+        <div class="rv-body">
+          <div class="rv-meta"><b>Part {{ clip.index }}</b><span data-role="dur">{{ '%.0f' % clip.duration }}s</span><span data-role="start">{{ clip.start_time }}</span><span class="rv-yt" data-role="yt"></span></div>
+          <h3 class="rv-name" title="{{ clip.chapter_title }}">{{ clip.chapter_title }}</h3>
+          <p class="rv-cap" title="{{ clip.fb_caption }}">{{ clip.fb_caption }}</p>
+          <div class="rv-actions">
+            <select class="rv-style-sel" aria-label="Layout for part {{ clip.index }}" {% if not clip.can_regenerate %}disabled title="The source video for this clip is gone. Paste the link again to re-make it."{% endif %}>
+              {% for k, v in styles.items() %}<option value="{{ k }}" {% if clip.style == k %}selected{% endif %} {% if k in facecam_styles and not clip.facecam %}disabled{% endif %}>{{ v }}</option>{% endfor %}
+            </select>
+            <button type="button" class="st-btn st-btn-ghost rv-regen" {% if not clip.can_regenerate %}disabled{% endif %}>Re-make</button>
+            <button type="button" class="st-btn st-btn-ghost rv-trim" {% if not clip.can_regenerate %}disabled{% endif %} title="Adjust where this clip starts and ends">✂ Trim</button>
+            <span class="rv-spacer"></span>
+            <button type="button" class="st-icon-btn copy-template-btn" data-tip="Copy post text" aria-label="Copy post text"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15V5a2 2 0 012-2h10"/></svg></button>
+            <a class="st-icon-btn" href="/download/{{ clip.final_url.replace('/output/', '') }}" download aria-label="Download final video" title="Download final"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 3v14M6 13l6 6 6-6M5 21h14"/></svg></a>
+          </div>
+          <div class="rv-msg" data-role="msg" role="status" aria-live="polite"></div>
+        </div>
+      </article>
+      {% endfor %}
+    </section>
+    <div id="empty-state" class="rv-empty hidden">No clips match that search.</div>
+  </main>
+
+  <dialog id="rv-regen-dlg" class="pb-dialog">
+    <form method="dialog">
+      <h3>Re-make selected clips</h3>
+      <p class="pb-muted" id="rv-regen-text"></p>
+      <label>New layout
+        <select id="rv-regen-style">{% for k, v in styles.items() %}<option value="{{ k }}">{{ v }}</option>{% endfor %}</select>
+      </label>
+      <div class="pb-form-foot"><button value="cancel" class="pb-btn">Cancel</button><button value="ok" class="pb-btn primary">Re-make</button></div>
+    </form>
+  </dialog>
+
+  <dialog id="rv-trim-dlg" class="pb-dialog rv-trim-dlg" aria-labelledby="rv-trim-h">
+    <header class="rv-th">
+      <div><h3 id="rv-trim-h">Trim clip</h3><p class="pb-muted" id="rv-trim-sub">Drag the pink handles, or nudge with the buttons.</p></div>
+      <button type="button" class="pb-x" id="rv-trim-x" aria-label="Close">
+        <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg>
+      </button>
+    </header>
+    <div class="rv-tbody">
+      <div class="rv-tvideo"><video id="rv-trim-video" controls playsinline preload="metadata"></video></div>
+      <div class="rv-tside">
+        <div class="rv-tl" id="rv-tl" aria-label="Excitement timeline of the whole video">
+          <canvas id="rv-tl-canvas"></canvas>
+          <div class="rv-tl-sel" id="rv-tl-sel"><i class="rv-h rv-h-l" id="rv-h-l" role="slider" aria-label="Clip start" tabindex="0"></i><i class="rv-h rv-h-r" id="rv-h-r" role="slider" aria-label="Clip end" tabindex="0"></i></div>
+          <div class="rv-tl-head" id="rv-tl-head" hidden></div>
+        </div>
+        <div class="rv-tl-axis"><span id="rv-ax-l"></span><button type="button" class="rv-zoom" id="rv-zoom">Show whole video</button><span id="rv-ax-r"></span></div>
+        <div class="rv-tfields">
+          <div class="rv-tf"><span>Start</span><div class="rv-nudge"><button type="button" data-f="start" data-d="-1">−1s</button><button type="button" data-f="start" data-d="-0.25">−</button><input id="rv-t-start" inputmode="decimal" aria-label="Start time"><button type="button" data-f="start" data-d="0.25">+</button><button type="button" data-f="start" data-d="1">+1s</button></div></div>
+          <div class="rv-tf"><span>End</span><div class="rv-nudge"><button type="button" data-f="end" data-d="-1">−1s</button><button type="button" data-f="end" data-d="-0.25">−</button><input id="rv-t-end" inputmode="decimal" aria-label="End time"><button type="button" data-f="end" data-d="0.25">+</button><button type="button" data-f="end" data-d="1">+1s</button></div></div>
+        </div>
+        <p class="rv-tlen" id="rv-tlen"></p>
+        <div class="rv-tbtns">
+          <button type="button" class="st-btn st-btn-ghost" id="rv-t-play">▶ Play this range</button>
+          <button type="button" class="st-btn st-btn-ghost" id="rv-t-reset">Reset</button>
+        </div>
+      </div>
+    </div>
+    <footer class="rv-tf-foot">
+      <span class="pb-muted" id="rv-t-msg">The new cut keeps the same layout, captions style and title.</span>
+      <button type="button" class="pb-btn" id="rv-t-cancel">Cancel</button>
+      <button type="button" class="pb-btn primary" id="rv-t-save">Re-make with this cut</button>
+    </footer>
+  </dialog>
+
+  <script src="{{ url_for('static', filename='results.js') }}"></script>
+  <script src="{{ url_for('static', filename='trim.js') }}"></script>
+</body>
+</html>
